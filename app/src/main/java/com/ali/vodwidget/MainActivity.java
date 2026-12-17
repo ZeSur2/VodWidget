@@ -45,33 +45,13 @@ public class MainActivity extends Activity {
         Context app = getApplicationContext();
         new Thread(() -> {
             try {
-                String json = new String(fetch("https://www.youtube.com/oembed?format=json&url=https://youtu.be/" + id), "UTF-8");
+                String json = new String(Videos.fetch("https://www.youtube.com/oembed?format=json&url=https://youtu.be/" + id), "UTF-8");
                 String title = new JSONObject(json).getString("title");
-                byte[] img;
-                try { img = fetch("https://i.ytimg.com/vi/" + id + "/maxresdefault.jpg"); }
-                catch (IOException e) { img = fetch("https://i.ytimg.com/vi/" + id + "/hqdefault.jpg"); }
-                try (FileOutputStream f = new FileOutputStream(new File(app.getFilesDir(), "thumb.jpg"))) { f.write(img); }
-                SharedPreferences s = Store.get(app);
-                SharedPreferences.Editor e = s.edit();
-                if (!id.equals(s.getString("id", null))) e.putLong("pos", start).putLong("dur", 0);
-                e.putString("id", id).putString("title", title).apply();
-                VodWidget.refresh(app);
+                Videos.save(app, id, title, start);
                 runOnUiThread(() -> status.setText("Set: " + title));
             } catch (Exception e) {
                 runOnUiThread(() -> status.setText("Couldn't load it: " + e.getMessage()));
             }
         }).start();
-    }
-
-    private static byte[] fetch(String url) throws IOException {
-        HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
-        c.setConnectTimeout(10000);
-        c.setReadTimeout(10000);
-        try (InputStream in = c.getInputStream()) {
-            ByteArrayOutputStream out = new ByteArrayOutputStream();
-            byte[] buf = new byte[8192];
-            for (int n; (n = in.read(buf)) > 0; ) out.write(buf, 0, n);
-            return out.toByteArray();
-        } finally { c.disconnect(); }
     }
 }
